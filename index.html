@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>RiuDolç Brass</title>
+<!--cab--><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#151112"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RiuDolç"><link rel="apple-touch-icon" href="icono-180.png"><link rel="icon" href="icono-180.png"><!--/cab-->
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:20px;background:#151112;color:#fff;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}img{border-radius:24px}p{margin:0;max-width:22em}button{font:inherit;font-weight:700;color:#fff;background:#c8102e;border:0;border-radius:99px;min-height:48px;padding:0 24px}</style>
+</head><body><img src="icono-180.png" width="110" height="110" alt=""><p id="p" role="status">Abriendo…</p><button id="b" hidden>Probar otra vez</button>
+<script>
+/* Puerta de entrada. Aquí no hay nada del grupo: la app y los datos llegan de su Drive.
+   Solo acepta el enlace del grupo (se compara su huella) y guarda la última versión de la app en el dispositivo. */
+(async () => {
+  const HUELLA = '1a0366a9e350814aee127f6a1e5ef062cc9e9d036c0fb2456642c8851d2530db', L = localStorage, di = t => { p.textContent = t; };
+  const p = document.getElementById('p'), b = document.getElementById('b'); b.onclick = () => location.reload();
+  const cab = document.head.innerHTML.match(/<!--cab-->([\s\S]*?)<!--\/cab-->/)[1];
+  const bien = async g => !!g && [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(g)))].map(x => x.toString(16).padStart(2, 0)).join('') === HUELLA;
+  const u = new URL(location.href); let g = u.searchParams.get('g');
+  if (!await bien(g)) { g = L.getItem('rdb-g'); if (!await bien(g)) return di('Esta es la app privada de RiuDolç Brass. Ábrela con el enlace del grupo.'); u.searchParams.set('g', g); history.replaceState(null, '', u); }
+  L.setItem('rdb-g', g);
+  if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const completa = h => typeof h === 'string' && /"v": ?"\d{14}"/.test(h) && h.includes('</html>');
+  // Si la última versión guardada no ha arrancado dos veces seguidas, se descarta y se baja de nuevo
+  const veces = +L.getItem('rdb-prueba') || 0;
+  if (veces > 1) { L.removeItem('rdb-pagina'); L.removeItem('rdb-prueba'); }
+  let html = L.getItem('rdb-pagina');
+  if (!completa(html)) {
+    try { html = (await (await fetch('https://script.google.com/macros/s/' + g + '/exec', { method: 'POST', body: JSON.stringify({ a: 'app', v: '0', html: true }) })).json()).html; } catch (e) { html = ''; }
+    if (!completa(html)) { b.hidden = false; return di('No se ha podido abrir. Comprueba la conexión.'); }
+    try { L.setItem('rdb-pagina', html); } catch (e) {}
+  }
+  window.Android = {
+    guardar: h => { if (!completa(h)) return false; try { L.setItem('rdb-pagina', h); return true; } catch (e) { return false; } },
+    listo: () => L.removeItem('rdb-prueba')
+  };
+  L.setItem('rdb-prueba', veces > 1 ? 1 : veces + 1);
+  document.open(); document.write(html.replace('if(window.Android)RDB.pdf="pdf/";', '').replace('<title', () => cab + '<title')); document.close();
+})();
+</script></body></html>
