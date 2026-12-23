@@ -31,6 +31,7 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   // El navegador exige enseñar algo en cada aviso
   if (!l || !l.length) return pinta(l ? 'nada' : 'sos', l ? 'Todo al día.' : 'Hay algo nuevo. Abre la app para verlo.');
   for (const x of l) await pinta(x.c, x.x);
+  for (const v of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) v.postMessage({ ya: 1 });   // si está abierta, que lo enseñe y suene ya
 })()));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
