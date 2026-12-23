@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
 });
 
 /* Notificaciones. El aviso llega sin texto: con las claves que dejó la app en este dispositivo se pregunta entonces qué hay de nuevo. */
-const IR = { sos: 'sos', fo: 'foro', re: 'repertorio', com: 'viaje' };
+const IR = { sos: 'caja', cj: 'caja', fo: 'foro', re: 'repertorio', com: 'viaje' };
 async function novedades() {
   const g = await (await caches.open('rdb-aviso')).match('aviso');
   if (!g) return null;
