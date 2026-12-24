@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
 });
 
 /* Notificaciones. El aviso llega sin texto: con las claves que dejó la app en este dispositivo se pregunta entonces qué hay de nuevo. */
-const IR = { sos: 'caja', cj: 'caja', fo: 'foro', re: 'repertorio', com: 'viaje' };
+const IR = { sos: 'caja', cj: 'caja', fo: 'foro', re: 'repertorio', com: 'viaje', ev: 'agenda', ar: 'agenda' };
 async function novedades() {
   const g = await (await caches.open('rdb-aviso')).match('aviso');
   if (!g) return null;
@@ -24,21 +24,23 @@ async function novedades() {
   return null;
 }
 self.addEventListener('push', e => e.waitUntil((async () => {
-  const l = await novedades(), pinta = (c, x) => self.registration.showNotification('RiuDolç Brass', {
-    body: x, icon: 'icono-180.png', tag: c + x, renotify: true, requireInteraction: c === 'sos', data: { ir: IR[c] || 'agenda' },
+  const l = await novedades(), pinta = (c, x, ir) => self.registration.showNotification('RiuDolç Brass', {
+    body: x, icon: 'icono-180.png', tag: c + x, renotify: true, requireInteraction: c === 'sos', data: { ir: ir || IR[c] || 'inicio' },
     vibrate: c === 'sos' ? [500, 200, 500, 200, 500] : [200]
   });
   // El navegador exige enseñar algo en cada aviso
-  if (!l || !l.length) return pinta(l ? 'nada' : 'sos', l ? 'Todo al día.' : 'Hay algo nuevo. Abre la app para verlo.');
-  for (const x of l) await pinta(x.c, x.x);
+  if (!l || !l.length) return l ? pinta('nada', 'Todo al día.', 'inicio') : pinta('sos', 'Hay algo nuevo. Abre la app para verlo.', 'nuevo');
+  for (const x of l) await pinta(x.c, x.x, x.ir);
   for (const v of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) v.postMessage({ ya: 1 });   // si está abierta, que lo enseñe y suene ya
 })()));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const ir = (e.notification.data || {}).ir || 'inicio';
   e.waitUntil((async () => {
+    // Queda apuntado adónde ir: el iPhone puede abrir la app sin hacer caso de la dirección o sin entregar el mensaje
+    try { await (await caches.open('rdb-aviso')).put('ir', new Response(JSON.stringify({ ir, at: Date.now() }))); } catch (e) { /* sin sitio: va por la dirección */ }
     const v = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(c => c.url.startsWith(self.registration.scope));
-    if (v) { v.postMessage({ ir }); return v.focus(); }
+    if (v) { v.postMessage({ ir }); try { return await v.focus(); } catch (e) { /* no deja traerla: se abre */ } }
     return self.clients.openWindow('./#' + ir);
   })());
 });
